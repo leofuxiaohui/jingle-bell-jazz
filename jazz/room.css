@@ -134,3 +134,31 @@ nav,#transport{z-index:2}
  #artLink,#return{gap:2px;padding:0 9px}
  :root{--inset:8px}
 }
+
+/* Share a jam (share.js): the sheet wears How to play's paper; the friend's card sits over the room */
+#jamSheet{max-height:88%;width:min(400px,calc(100% - 32px));border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:22px;background:#fff1d4;color:var(--ink);padding:24px 26px;line-height:1.45;overscroll-behavior:contain}
+#jamSheet::backdrop{background:#09172d94}
+#jamSheet h2,#forYou h2{font:normal 28px Sign,cursive;margin:0 40px 0 0}
+#jamSheet p{font-size:15px;margin:12px 0}
+#jamClose{width:38px;min-width:38px;height:38px;position:absolute;top:14px;right:14px;z-index:1}
+#jamSheet label{display:block;font-weight:650;font-size:15px;margin:14px 0 6px}
+#jamWords{width:100%;min-height:44px;border:2px solid var(--ink);border-radius:12px;background:#fffaf0;color:var(--ink);font:16px Georgia,serif;padding:0 12px}
+#jamWords:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#jamStatus{min-height:1.45em;font-weight:600;overflow-wrap:anywhere}
+#jamStatus:empty{margin:0;min-height:0}
+#jamSheet button:not(.paper),#forYou button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:30px;border:2px solid var(--ink);font:600 16px Georgia,serif;cursor:pointer}
+#jamSheet svg,#forYou svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.jam-go,#playJam,#makeOwn{width:100%;margin-top:16px;background:var(--ink);color:var(--paper)}
+.jam-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jam-row button{background:var(--paper);color:var(--ink);padding:0 8px;white-space:nowrap;font-size:15px;gap:6px}
+#jamSheet b,#recording b{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 0 2px #fff4}
+#recording{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:700 16px Georgia,serif;box-shadow:0 2px 0 var(--ink);cursor:pointer}
+#recording[hidden],#forYou[hidden]{display:none}
+#recording b{animation:jamBlink 1.2s steps(2) infinite}
+.still #recording b{animation:none}
+@keyframes jamBlink{50%{opacity:.25}}
+#forYou{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));padding:22px 24px 20px;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:22px;background:#fff1d4;color:var(--ink);text-align:center}
+#forYou h2{margin:0}
+#forWords{font:700 22px/1.25 Hand,cursive;margin:10px 0 0;overflow-wrap:anywhere}
+/* no hint under the recording pill or the friend's card */
+body:has(#recording:not([hidden])) #invite,body:has(#forYou:not([hidden])) #invite{visibility:hidden}

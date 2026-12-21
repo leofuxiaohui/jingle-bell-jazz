@@ -20,6 +20,7 @@ A little Christmas music room that plays a swing Jingle Bells. Play along on the
 - **Tap the room**: the window sends snow, a shooting star or fireworks; pet the cat twice, tap the lights, unwrap a gift.
 - **Change the view** out of the window: a snowy town, the northern lights, New Year's fireworks over a harbor.
 - **The solo**: tap the record over the piano for a guitar and a wheel of piano keys; **Room** comes back. The guitar visits on its own during its solo in the song.
+- **Share a jam**: **Share** records what you play over the song from the start, then makes a link. Your friend presses Play and hears the song with your notes and views, at the times you played them, and an optional message.
 - **Less motion** is respected: the room holds still, and *Animate the room* in How to play turns it back on.
 
 | Key | Plays |
@@ -31,7 +32,7 @@ A little Christmas music room that plays a swing Jingle Bells. Play along on the
 
 ## How it works
 
-No framework, no modules and no build step: seven plain scripts, one SVG layer over the drawing, two canvases and the Web Audio API.
+No framework, no modules and no build step: eight plain scripts, one SVG layer over the drawing, two canvases and the Web Audio API.
 
 ```mermaid
 flowchart LR
@@ -43,12 +44,14 @@ flowchart LR
     playroom --> surprises["surprises.js<br/>tiny ink drawings"]
     guitar["guitar.js<br/>the solo's guitar<br/>(SVG)"] --> player
     song[("jazz/jazz-room.m4a<br/>the recording")] --> player
+    player --> share["share.js<br/>record a jam,<br/>make and replay its link"]
 ```
 
 - **The song is the clock.** One `<audio>` element plays the recording, and everything else reads its time. `score.js` lists the recording's beats, bright hits and the bass and melody notes in seconds, so the instruments bounce on the beat and a seek moves them with it.
 - **Your notes are made live.** `jam.js` builds each piano, bass, guitar and drum sound in the browser with Web Audio (oscillators, noise and envelopes under a soft ceiling), picking notes that fit the chord the song is on at that moment. The recording never goes through it.
 - **One drawing, two shapes.** The room is a single painted picture: wide on a laptop, tall on a phone (`jazz/room.webp`, `jazz/portrait.webp`). `scenes.js` holds where each instrument and object sits on each one, and places an invisible button over it, so the room can be played by touch, mouse, Tab and Enter.
 - **The window paints behind the glass.** `playroom.js` clips a canvas to the window's glass and draws the outside view there (`jazz/skies.webp` holds the northern lights and the harbor), so snow, shooting stars and fireworks pass behind the mullions and the drums.
+- **A jam fits in its link.** `share.js` notes each thing you play as its song time, what it was and which key, packs them into a few bytes each and puts them after the `#` of `for-you.html`, so nothing is stored anywhere. The friend's page plays the song from the start and plays each note again at its time: since a note's pitch comes from the song's chord at that moment, it sounds the same.
 
 ## Run it yourself
 
@@ -65,6 +68,7 @@ npx serve .                     # then open http://localhost:3000
 | File | What it is |
 |---|---|
 | `index.html` | The page, as agentclassroom.dev serves it |
+| `for-you.html` | The same room, as a shared jam opens it |
 | `jazz/*.js`, `jazz/room.css` | The room |
 | `jazz/jazz-room.m4a` | The song |
 | `jazz/room.webp`, `jazz/portrait.webp`, `jazz/skies.webp` | The wide and tall drawings, and the views out of the window |

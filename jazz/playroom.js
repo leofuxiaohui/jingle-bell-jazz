@@ -50,6 +50,7 @@ function paintView() {
 $('skies').addEventListener('load',()=>{if(glass)paintView();});
 
 function changeView() {
+  window.jamNote?.('view');  // a jam being recorded keeps it (share.js)
   windowTaps.length=0;
   viewIndex=(viewIndex+1)%places.length;
   changedAt=snow=now();

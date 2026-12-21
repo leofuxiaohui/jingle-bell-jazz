@@ -8,7 +8,7 @@
 <meta property="og:title" content="Jingle Bell Jazz: play along in a Christmas music room | Agent Classroom"><meta property="og:description" content="A swing Jingle Bells in a little Christmas music room. Strum the guitar, slide across the piano, drum along, change the view out of the window and tap the record for a solo."><meta property="og:url" content="https://agentclassroom.dev/art/jingle-bell-jazz">
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="https://agentclassroom.dev/static/art/art-jazz-og.jpg?v=a889d745"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A piano, a drum kit, a bass and a Christmas tree in a music room"><meta name="twitter:image" content="https://agentclassroom.dev/static/art/art-jazz-og.jpg?v=a889d745"><meta name="twitter:title" content="Jingle Bell Jazz: play along in a Christmas music room | Agent Classroom"><meta name="twitter:description" content="A swing Jingle Bells in a little Christmas music room. Strum the guitar, slide across the piano, drum along, change the view out of the window and tap the record for a solo.">
 <link rel="alternate" type="application/atom+xml" title="Agent Classroom blog" href="https://agentclassroom.dev/blog/feed.xml">
-<link rel="icon" href="./site/art/kai.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="./site/art/kai-paper.svg"><link rel="apple-touch-icon" href="./site/art/kai-180.png"><style>@media (max-width: 860px) and (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; } }</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Jingle Bell Jazz", "url": "https://agentclassroom.dev/art/jingle-bell-jazz", "description": "A swing Jingle Bells in a little Christmas music room. Strum the guitar, slide across the piano, drum along, change the view out of the window and tap the record for a solo.", "isAccessibleForFree": true, "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://agentclassroom.dev/"}, {"@type": "ListItem", "position": 2, "name": "Art", "item": "https://agentclassroom.dev/art"}, {"@type": "ListItem", "position": 3, "name": "Jingle Bell Jazz", "item": "https://agentclassroom.dev/art/jingle-bell-jazz"}]}</script><link rel="stylesheet" href="./jazz/room.css?v=104ec12678"></head><body>
+<link rel="icon" href="./site/art/kai.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="./site/art/kai-paper.svg"><link rel="apple-touch-icon" href="./site/art/kai-180.png"><style>@media (max-width: 860px) and (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; } }</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Jingle Bell Jazz", "url": "https://agentclassroom.dev/art/jingle-bell-jazz", "description": "A swing Jingle Bells in a little Christmas music room. Strum the guitar, slide across the piano, drum along, change the view out of the window and tap the record for a solo.", "isAccessibleForFree": true, "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://agentclassroom.dev/"}, {"@type": "ListItem", "position": 2, "name": "Art", "item": "https://agentclassroom.dev/art"}, {"@type": "ListItem", "position": 3, "name": "Jingle Bell Jazz", "item": "https://agentclassroom.dev/art/jingle-bell-jazz"}]}</script><link rel="stylesheet" href="./jazz/room.css?v=d43653e29c"></head><body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
     <path id="backIcon" d="M20 12H4m7-7-7 7 7 7"/>
@@ -21,10 +21,12 @@
     <path id="soundIcon" d="M3 9h4l5-5v16l-5-5H3Zm13-1q3 4 0 8m3-11q6 7 0 14"/>
     <path id="muteIcon" d="M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m0-6-6 6"/>
     <path id="closeIcon" d="M6 6l12 12M6 18 18 6"/>
+    <path id="shareIcon" d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/>
   </defs>
 </svg>
 <main aria-label="Jingle Bell Jazz">
   <div id="transport">
+    <button id="recording" hidden aria-label="Stop recording"><b aria-hidden="true"></b><span>Recording 0:00</span> · Stop</button>
     <div id="invite" aria-hidden="true">Tap the window or play an instrument</div>
     <div id="player" role="group" aria-label="Jingle Bell Jazz room edit">
       <button id="play" aria-label="Play Jingle Bell Jazz" title="Play (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#playIcon"/></svg></button>
@@ -44,6 +46,7 @@
       <span id="outlook" aria-live="polite">Snowy town</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     </button>
+    <button class="paper" id="shareJam" aria-label="Share a jam" title="Share a jam" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shareIcon"/></svg></button>
     <button class="paper" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#helpIcon"/></svg></button>
     <button class="paper" id="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#expandIcon"/></svg></button>
   </nav>
@@ -105,6 +108,28 @@
     <button id="strings" aria-label="Strum the guitar"><svg viewBox="0 0 360 900" preserveAspectRatio="none" aria-hidden="true"></svg></button>
     <canvas id="soloFx" aria-hidden="true"></canvas>
   </section>
+  <section id="forYou" aria-labelledby="forTitle" hidden>
+    <h2 id="forTitle">A jam for you 🎷</h2>
+    <p id="forWords" hidden></p>
+    <button id="playJam"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#playIcon"/></svg>Play the jam</button>
+    <button id="makeOwn" hidden>Make your own jam</button>
+  </section>
+  <dialog id="jamSheet" aria-labelledby="jamHeading">
+    <button class="paper" id="jamClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#closeIcon"/></svg></button>
+    <h2 id="jamHeading">Share a jam</h2>
+    <div id="jamNone">
+      <p>Play along to the song and the room keeps every note you play. Then send it: your friend hears your jam over the song.</p>
+      <button class="jam-go" id="recordJam"><b aria-hidden="true"></b>Record my jam</button>
+    </div>
+    <div id="jamReady" hidden>
+      <p id="jamSummary"></p>
+      <div class="jam-row"><button id="hearJam"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#playIcon"/></svg>Hear it back</button><button id="recordAgain"><b aria-hidden="true"></b>Record again</button></div>
+      <label for="jamWords">A message, if you like</label>
+      <input id="jamWords" maxlength="60" autocomplete="off" placeholder="Merry Christmas from Riley!">
+      <button class="jam-go" id="sendJam"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shareIcon"/></svg>Share jam link</button>
+      <p id="jamStatus" role="status"></p>
+    </div>
+  </dialog>
   <audio src="./jazz/jazz-room.m4a?v=ed9bdcdcd3" preload="auto" id="music"></audio>
   <dialog id="guide" aria-labelledby="heading">
     <button class="paper" id="close" aria-label="Close instructions" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#closeIcon"/></svg></button>
@@ -112,6 +137,7 @@
     <p>Tap the <b>window</b> for snow, shooting stars or fireworks. Use the <b>scenery button</b> at the top to change the view. Pet the cat twice, tap the lights, or unwrap a gift.</p>
     <p>Strum the guitar, slide across the keys, or drum along. You can play with the song paused, too.</p>
     <p>Tap the <b>record</b> above the piano for a solo. Choose <b>Room</b> to come back.</p>
+    <p>Press <b>Share</b> at the top to record a jam and send it to a friend.</p>
     <details><summary>Keyboard shortcuts</summary>
       <p><b>Space</b> plays or pauses the song. Use <b>1–8</b> for notes, <b>A S D F</b> for drums, <b>G</b> for the solo and <b>Esc</b> to return. Tab to an instrument and press Enter to play. On guitar, press Enter to strum or use the arrow keys to pick. On the timeline, arrows move one second or five with Shift.</p>
     </details>
@@ -127,7 +153,8 @@
 <script src="./jazz/jam.js?v=3e0ef3606d"></script>
 <script src="./jazz/surprises.js?v=09877c1fd7"></script>
 <script src="./jazz/scenes.js?v=5edaf1163d"></script>
-<script src="./jazz/playroom.js?v=2d087a07f1"></script>
-<script src="./jazz/player.js?v=26fb45201e"></script>
+<script src="./jazz/playroom.js?v=2af34caa10"></script>
+<script src="./jazz/player.js?v=e8e18ed4d6"></script>
+<script src="./jazz/share.js?v=0a70b5c23f"></script>
 </body>
 </html>

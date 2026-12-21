@@ -43,6 +43,9 @@ function joined() {
 
 function scene(mode) {
   if (soloMode===mode) return;
+  // a jam being recorded keeps the solo's opening and closing (share.js)
+  if(mode==='user')window.jamNote?.('poster');
+  else if(!mode&&soloMode==='user')window.jamNote?.('room');
   const focused=document.activeElement;
   const going=!!mode;
   setSoloUI(going);
@@ -132,6 +135,7 @@ function pianoCue(pitch) {
 }
 let tapCount=0;
 function perform(name,index=0,pos) {
+  if(name!=='poster')window.jamNote?.(name,index);  // a jam being recorded keeps it (share.js)
   joined();
   if(playObject(name,index,pos))return;
   const n=tapCount++;
