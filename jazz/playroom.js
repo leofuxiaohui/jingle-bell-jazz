@@ -4,7 +4,7 @@ const places = ['Snowy town','Northern lights','Fireworks'];
 const sounds = ['wind','aurora','firework'];
 const windowTaps = [];
 const fireColors = ['#ffe479','#ffccbe','#a7fff2','#ffd698'];
-const surpriseKinds = new Set(['paper','boing','chime','plant','stool','star','bulbs','cat','cup']);
+const surpriseKinds = new Set(['paper','boing','chime','plant','stool','star','bulbs','cat','cup','santaHat']);
 const counts = new Map();
 let viewIndex = 0, glass, panes, changedAt = 0;
 
@@ -50,7 +50,6 @@ function paintView() {
 $('skies').addEventListener('load',()=>{if(glass)paintView();});
 
 function changeView() {
-  window.jamNote?.('view');  // a jam being recorded keeps it (share.js)
   windowTaps.length=0;
   viewIndex=(viewIndex+1)%places.length;
   changedAt=snow=now();
@@ -68,9 +67,6 @@ function changeView() {
 $('weather').onclick=()=>{joined();changeView();};
 $('band').addEventListener('input',()=>{$('band').style.setProperty('--fill',($('band').value*100)+'%');});
 $('band').style.setProperty('--fill',($('band').value*100)+'%');
-function setSoloUI(going) {
-  $('weather').hidden=going;
-}
 
 function tapGlass(pos) {
   const [x,y]=pos||center('window');
@@ -89,26 +85,36 @@ function drawTap({x,y,i},age) {
   const p=age/1.65;
   fx.save();
   fx.globalAlpha=Math.min(1,3*(1-p));
+  // Keep small marks legible on the taller, more tightly scaled phone artwork.
+  const size=art===vertical ? 1.45 : 1;
   if(viewIndex===0) {
     glow(fx,x,y,72,.72*(1-p));
     for(let j=0;j<20;j++) {
       const a=j*2.4+i+p*1.5, d=6+(14+4.7*j)*(1-(1-p)**3);
-      sparkle(fx,x+d*Math.cos(a),y+d*Math.sin(a)+95*p*p,(1-p)*(3+j%6),'#ecfbff');
+      sparkle(fx,x+d*Math.cos(a),y+d*Math.sin(a)+95*p*p,size*(1-p)*(4+j%6),'#ecfbff');
     }
   } else if(viewIndex===1) {
     const [l,u,r,b]=art.sky;
     const travel=x>(l+r)/2?-1:1;
     const q=1-(1-p)**2;
-    const headX=x+travel*205*q, headY=y+(y>(u+b)/2?-85:60)*q;
+    const headX=x+travel*Math.min(235,(r-l)*.45)*q;
+    const headY=y+(u+(b-u)*(.15+.09*(i%3))-y)*q;
+    const trail=fx.createLinearGradient(x,y,headX+1,headY);
+    trail.addColorStop(0,'#aefaff00');
+    trail.addColorStop(.7,'#c7fbffd0');
+    trail.addColorStop(1,'#fffede');
+    fx.lineWidth=3.2*size;
+    fx.strokeStyle=trail;
+    fx.beginPath();fx.moveTo(x,y);fx.lineTo(headX,headY);fx.stroke();
     for(let j=16;j>=0;j--) {
       const a=1-j/17;
-      sparkle(fx,x+(headX-x)*a,y+(headY-y)*a+6*Math.sin(a*9)*q,4*a,j%2?'#a7fff2':'#e6cfff');
+      sparkle(fx,x+(headX-x)*a,y+(headY-y)*a+14*Math.sin(a*19)*q,6*size*a,j%2?'#a7fff2':'#e6cfff');
     }
-    glow(fx,headX,headY,65,.73);
-    sparkle(fx,headX,headY,15-8*p);
+    glow(fx,headX,headY,58,.72);
+    sparkle(fx,headX,headY,(18-7*p)*size,'#fffde7');
   } else {
     if(age<.36)glow(fx,x,y,55,.6);
-    firework(x,y,age,i,1.2);
+    firework(x,y,age,i,1.2,size*1.4);
   }
   fx.restore();
 }
@@ -151,12 +157,12 @@ function drawWeather(t) {
   }
 }
 
-function firework(x,y,age,i,scale) {
+function firework(x,y,age,i,scale,weight=1) {
     const [l,u,r,b]=art.sky, w=r-l,h=b-u;
     const color=fireColors[i%fireColors.length];
     if(age<.36) {
       const sy=y+(1-age/.36)*h*.39;
-      sparkle(fx,x,sy,5,color);
+      sparkle(fx,x,sy,5*weight,color);
       return;
     }
     const a=(age-.36)/1.29;
@@ -167,34 +173,69 @@ function firework(x,y,age,i,scale) {
       const theta=tau*j/32+i, d=distance*(.55+(j*41%23)/46);
       const vx=Math.cos(theta)*d, vy=Math.sin(theta)*d;
       const drop=a*a*57;
-      fx.strokeStyle=j%3?color:'#fffea9';fx.lineWidth=1.8;
+      fx.strokeStyle=j%3?color:'#fffea9';fx.lineWidth=1.8*weight;
       fx.beginPath();fx.moveTo(x+vx*.78,y+vy*.78+drop*.69);
       fx.lineTo(x+vx,y+vy+drop);fx.stroke();
-      if(j%3===0)sparkle(fx,x+vx,y+vy+drop,3.2,color);
+      if(j%3===0)sparkle(fx,x+vx,y+vy+drop,3.2*weight,color);
     }
     fx.restore();
 }
 
+// Let a single character dance to repeated hits, even during a held shaker.
+function giftPulse(name,i) {
+  const t=now();
+  const puppet=effects.findLast(e=>e.kind===name);
+  if(puppet) {
+    puppet.t=Math.max(puppet.t,t-.55);
+    puppet.hit=t;
+  } else {
+    add(name,...center(name),i,true);
+  }
+}
+
+let lastPet=-Infinity, lastMeow=-Infinity, pets=0;
+function petCat(x,y) {
+  const t=now();
+  pets=t-lastPet<.7 ? pets+1 : 1;
+  lastPet=t;
+  if(pets>=3 && t-lastMeow>.84) {
+    tone('meow');
+    lastMeow=t;
+    pets=0;
+  } else if(pets===1 && t-lastMeow>.84)tone('purr');
+  // Show the fish dream only while the cat is meowing.
+  effects=effects.filter(e=>e.kind!=='cat');
+  add('cat',x,y,t-lastMeow<.84?1:0,true);
+}
 function playObject(name,index,pos) {
   if(name==='window'){tapGlass(pos);return true;}
   if(!surpriseKinds.has(name)&&!['lamp','tree'].includes(name))return false;
   const i=counts.get(name)||0;
   counts.set(name,i+1);
   let [x,y]=pos||center(name);
-  let kind=name, pitch=note(i%4,60);
-  if(name==='cat')kind=i%2?'meow':'purr';
-  if(name==='lamp'){room.classList.toggle('dark');kind='switch';}
-  if(name==='cup')kind=i%2?'pour':'cup';
+  let kind={stool:'block',paper:'clap',boing:'snap',chime:'shaker'}[name]||name, pitch=note(i%4,60);
+  if(name==='cat'){petCat(x,y);return true;}
+  if(name==='lamp'){
+    if(room.classList.toggle('dark'))tone('fire',60,.84);
+    kind='switch';
+  }
+  if(name==='santaHat'){
+    kind='santa';
+    [x,y]=center(name);
+    effects=effects.filter(e=>e.kind!==name);
+  }
   if(name==='tree'){kind='bell';pitch=note(index,68);twinkle=now();}
-  if(name==='star'){kind='twinkle';pitch=note(0,60);twinkle=now();}
-  if(name==='stool'){kind='wood';pitch=note(i%4,55);}
+  if(name==='star'){
+    kind='twinkle';pitch=note(0,60);twinkle=now();
+    [x,y]=center(name);
+  }
   if(name==='plant')kind='rustle';
   if(name==='bulbs') {
     kind='sleigh';
     [x,y]=art.bulbs.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a);
   }
-  if(['paper','boing','chime','star'].includes(name))[x,y]=center(name);
   tone(kind,pitch);
-  add(name,x,y,i,true);
+  if(['paper','boing','chime'].includes(name))giftPulse(name,i);
+  else add(name,x,y,i,true);
   return true;
 }

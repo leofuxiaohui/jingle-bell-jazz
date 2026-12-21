@@ -9,8 +9,8 @@ main{position:relative;background:repeating-radial-gradient(ellipse at center,#1
 button,a,input,summary{cursor:pointer;color:inherit}
 button,a{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;padding:0;text-decoration:none;font:inherit}
 button svg,a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,#dial path:focus-visible{outline:3px solid #fff8e7;box-shadow:0 0 0 6px var(--ink);outline-offset:0}
-#room,#solo,#roomFx,#soloFx,#shade,#targets,#art{position:absolute;inset:0;width:100%;height:100%;margin:auto}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff8e7;box-shadow:0 0 0 6px var(--ink);outline-offset:0}
+#room,#roomFx,#shade,#targets,#art{position:absolute;inset:0;width:100%;height:100%;margin:auto}
 #room{overflow:hidden;box-shadow:0 0 38px #050e1c;container-type:size}
 canvas,#shade,#logo,#stage{pointer-events:none}
 #stage{position:absolute;inset:0;width:100%;height:100%}
@@ -23,10 +23,10 @@ canvas,#shade,#logo,#stage{pointer-events:none}
 #logo{position:absolute;transform-origin:50% 50%}
 #logo svg{width:100%;height:100%;overflow:visible;fill:var(--ink);text-anchor:middle;font-family:Sign,cursive}
 #targets button{position:absolute;border-radius:35%;touch-action:none}
-#targets button:focus-visible,#strings:focus-visible{background:#fff2b82b;outline:3px dashed #fff2bd;box-shadow:0 0 0 3px var(--ink)}
+#targets button:focus-visible{background:#fff2b82b;outline:3px dashed #fff2bd;box-shadow:0 0 0 3px var(--ink)}
 nav{position:absolute;display:flex;align-items:center;gap:10px;left:max(var(--inset),env(safe-area-inset-left));right:max(var(--inset),env(safe-area-inset-right));top:max(var(--inset),env(safe-area-inset-top));pointer-events:none}
 .paper{pointer-events:auto;height:var(--size);min-width:var(--size);border-radius:40px;color:var(--ink);border:2px solid var(--ink);background:var(--paper);box-shadow:0 2px 0 var(--ink);font:700 17px Georgia,serif;transition:transform .16s,background .16s}
-#artLink,#return{margin-right:auto;gap:6px;padding:0 16px 0 12px}
+#artLink{margin-right:auto;gap:6px;padding:0 16px 0 12px}
 .paper:hover{background:#fff7e4;transform:translateY(-1px)}
 .paper:active{transform:translateY(2px)}
 #transport{position:absolute;left:50%;bottom:max(env(safe-area-inset-bottom),var(--inset));transform:translateX(-50%);width:min(545px,calc(100% - 24px));display:grid;justify-items:center;gap:7px;pointer-events:none}
@@ -51,18 +51,6 @@ input::-moz-range-thumb{background:var(--paper);height:13px;width:13px;border:0;
 #invite.hide{opacity:0;transform:translateY(8px)}
 #tooltip{position:fixed;z-index:5;left:0;top:0;border-radius:10px;opacity:0;transition:opacity .12s}
 #tooltip.show{opacity:1}
-#solo{background:radial-gradient(ellipse at 40% 50%,#244071 1%,#10254a 70%,#0c1931);overflow:hidden;touch-action:none;--sx:16%;--sy:18%}
-#solo:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(30deg,#fff4ce08 1px,transparent 1px 3px),repeating-linear-gradient(-38deg,#11031512 1px,transparent 1px 3px)}
-#dial,#discTitle,#strings{position:absolute}
-#dial svg,#strings svg{width:100%;height:100%;overflow:visible}
-#dial path{cursor:pointer;stroke:#0c1b32;stroke-linejoin:round}
-#dial path:hover,#dial path:focus-visible{fill:#ffc056;outline:none}
-#dial path.lit{fill:#f05635}
-#discTitle{transform:translate(-50%,-50%) rotate(-12deg);text-align:center;font-family:Sign,cursive;line-height:1.27;pointer-events:none}
-#strings{transform:rotate(22deg);filter:drop-shadow(7px 12px 2px #0b142ba3);border-radius:45%;touch-action:none}
-#strings{clip-path:polygon(25% 0,75% 0,75% 49%,100% 49%,100% 100%,0 100%,0 49%,25% 49%)}
-#strings svg{stroke:none;stroke-width:1;fill:#171729}
-#strings:focus-visible{background:#fff6ca3b}
 #guide{max-height:88%;width:min(430px,calc(100% - 32px));border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:22px;background:#fff1d4;color:var(--ink);padding:24px 26px;line-height:1.45;overscroll-behavior:contain}
 #guide::backdrop{background:#09172d94}
 #guide h1{font:normal 30px Sign,cursive;margin:0 30px 0 0}
@@ -92,8 +80,6 @@ input::-moz-range-thumb{background:var(--paper);height:13px;width:13px;border:0;
 #transport{grid-template-columns:minmax(0,1fr)}
 #player{min-width:0}
 #invite{max-width:100%;white-space:normal;text-align:center}
-#jgStrings path.lit{stroke:#ffeb65;stroke-width:6px}
-#dial path.lit{fill:#e13d25}
 @media(max-width:360px){
   #invite{font-size:18px;padding-inline:8px}
   #player{gap:3px}
@@ -106,11 +92,18 @@ nav,#transport{z-index:2}
 #room[data-view="1"] #light{opacity:.88;background:radial-gradient(ellipse at 53% 43%,#ebfff4 15%,transparent 54%),linear-gradient(122deg,#8995d2,#87d6e8 45%,#90cbc3 73%,#9290ca)}
 #room[data-view="2"] #light{opacity:.86;background:radial-gradient(ellipse at 53% 46%,#ffe8bd 9%,transparent 55%),linear-gradient(150deg,#d08aae,#ffba86 60%,#db8ebc)}
 #weather{gap:6px;padding:0 10px 0 13px;font:700 16px Georgia,serif}
-#weather svg:last-child{width:15px}
+#weather{white-space:nowrap}
+#weather svg:last-child{width:15px;flex-shrink:0}
 #guide #band{flex:1;height:28px;--bar:linear-gradient(to right,#ba3422 var(--fill),#25121c44 var(--fill))}
 #mix{font-weight:600}
 #guide #band::-webkit-slider-thumb{background:var(--ink)}
 #guide #band::-moz-range-thumb{background:var(--ink)}
+#targets #santaHatPad{clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,42% 67%,0 61%)}
+#targets #santaHatPad:focus-visible{background:#ffea8670}
+#posterPad{cursor:grab}
+#posterPad:active{cursor:grabbing}
+#record.engaged #vinyl circle:first-of-type{fill:#ec5d27}
+#record.engaged #vinyl{filter:drop-shadow(0 0 6px #ffce64)}
 #targets #bulbsPad{border-radius:0}
 @media(max-aspect-ratio:9/10){
   #targets #roomGuitarPad{clip-path:polygon(51% 0,84% 0,71% 49%,91% 53%,100% 91%,82% 100%,10% 100%,0 85%,13% 52%,41% 50%)}
@@ -122,43 +115,58 @@ nav,#transport{z-index:2}
   #guide p{font-size:14px;margin-block:9px}
 }
 #invite{max-width:100%}
-@media(max-width:540px){
+#guide small{display:block;text-align:center;margin-top:12px;font-size:12px}
+#guide small a{display:inline;text-decoration:underline}
+#tones{gap:6px;padding-inline:12px 15px;font-size:16px}
+#tones[aria-expanded=true]{background:var(--gold)}
+#soundsPanel{pointer-events:auto;position:absolute;top:calc(100% + 10px);right:0;width:min(328px,100%);max-height:calc(100dvh - 100% - max(var(--inset),env(safe-area-inset-top)) - 90px);overflow:auto;overscroll-behavior:contain;border:2px solid var(--ink);border-radius:20px;background:#fff1d4;box-shadow:0 4px 0 var(--ink),0 8px 22px #0f142755;padding:12px 18px 6px}
+#tonesClose{position:absolute;right:8px;top:9px;width:38px;height:38px;border-radius:50%}
+#tonesClose:hover{background:#15233910}
+#soundsPanel h2{margin:0;font:normal 24px/1.45 Sign,cursive;color:#aa2d1e}
+#soundHint{font-size:14px;margin:1px 0 13px}
+#soundsPanel fieldset{min-width:0;border:none;padding:0;margin:0 0 14px}
+#soundsPanel legend,#soundsPanel label{display:block;font:700 17px Georgia,serif;padding:0}
+#soundsPanel fieldset div{display:grid;grid-template-columns:1.18fr 1fr .95fr;gap:6px;margin-top:6px}
+#soundsPanel fieldset button{height:40px;border-radius:22px;font:600 14px system-ui,sans-serif;white-space:nowrap;background:#fffcf1;border:1.5px solid var(--ink);box-shadow:0 2px 0 var(--ink)}
+#soundsPanel fieldset button:hover{background:var(--paper)}
+#soundsPanel fieldset button[aria-pressed=true]{background:var(--ink);color:var(--gold)}
+#soundsPanel button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#lowLevel{float:right;font:600 14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#lowDrums{width:100%;--bar:linear-gradient(to right,#ba3422 var(--fill),#25121c44 var(--fill))}
+#lowDrums::-webkit-slider-thumb{background:var(--ink);height:15px;width:15px;margin-top:-5px}
+#lowDrums::-moz-range-thumb{background:var(--ink);height:15px;width:15px}
+@media(max-width:580px){
  nav{gap:6px}
- #weather{padding:0 8px;font-size:14px;gap:3px;min-width:0;white-space:nowrap}
- #weather svg{width:18px}
- #artLink,#return{padding:0 11px;font-size:15px}
-}
-@media(max-width:375px){
+ #tones{font-size:15px;padding-inline:10px}
+ #artLink{padding:0 9px;gap:2px}
+ #weather{padding-inline:9px;font-size:14px;gap:3px}
  #weather svg:first-child{display:none}
- #weather{font-size:13px;padding-inline:6px}
- #artLink,#return{gap:2px;padding:0 9px}
- :root{--inset:8px}
 }
-
-/* Share a jam (share.js): the sheet wears How to play's paper; the friend's card sits over the room */
-#jamSheet{max-height:88%;width:min(400px,calc(100% - 32px));border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:22px;background:#fff1d4;color:var(--ink);padding:24px 26px;line-height:1.45;overscroll-behavior:contain}
-#jamSheet::backdrop{background:#09172d94}
-#jamSheet h2,#forYou h2{font:normal 28px Sign,cursive;margin:0 40px 0 0}
-#jamSheet p{font-size:15px;margin:12px 0}
-#jamClose{width:38px;min-width:38px;height:38px;position:absolute;top:14px;right:14px;z-index:1}
-#jamSheet label{display:block;font-weight:650;font-size:15px;margin:14px 0 6px}
-#jamWords{width:100%;min-height:44px;border:2px solid var(--ink);border-radius:12px;background:#fffaf0;color:var(--ink);font:16px Georgia,serif;padding:0 12px}
-#jamWords:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#jamStatus{min-height:1.45em;font-weight:600;overflow-wrap:anywhere}
-#jamStatus:empty{margin:0;min-height:0}
-#jamSheet button:not(.paper),#forYou button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:30px;border:2px solid var(--ink);font:600 16px Georgia,serif;cursor:pointer}
-#jamSheet svg,#forYou svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.jam-go,#playJam,#makeOwn{width:100%;margin-top:16px;background:var(--ink);color:var(--paper)}
-.jam-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.jam-row button{background:var(--paper);color:var(--ink);padding:0 8px;white-space:nowrap;font-size:15px;gap:6px}
-#jamSheet b,#recording b{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 0 2px #fff4}
-#recording{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:700 16px Georgia,serif;box-shadow:0 2px 0 var(--ink);cursor:pointer}
-#recording[hidden],#forYou[hidden]{display:none}
-#recording b{animation:jamBlink 1.2s steps(2) infinite}
-.still #recording b{animation:none}
-@keyframes jamBlink{50%{opacity:.25}}
-#forYou{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));padding:22px 24px 20px;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:22px;background:#fff1d4;color:var(--ink);text-align:center}
-#forYou h2{margin:0}
-#forWords{font:700 22px/1.25 Hand,cursive;margin:10px 0 0;overflow-wrap:anywhere}
-/* no hint under the recording pill or the friend's card */
-body:has(#recording:not([hidden])) #invite,body:has(#forYou:not([hidden])) #invite{visibility:hidden}
+@media(max-width:495px){
+ #tones svg{display:none}
+ #artLink svg{width:17px}
+ #weather{font-size:14px;gap:2px;padding-inline:7px}
+ #weather svg:last-child{width:13px}
+ :root{--inset:10px}
+}
+@media(max-width:425px){
+ #artLink svg{display:none}
+ #artLink,#tones{font-size:14px;padding-inline:9px}
+ nav{gap:5px}
+ :root{--size:41px}
+}
+@media(max-width:370px){
+ :root{--inset:6px;--size:37px}
+ nav{gap:3px}
+ #weather,#tones,#artLink{font-size:13px;padding-inline:5px}
+ #weather svg:last-child{width:10px}
+ #soundsPanel{padding-inline:13px}
+ #soundsPanel fieldset button{font-size:13px}
+}
+@media(max-height:470px){
+ #soundsPanel{max-height:calc(100dvh - 100% - max(var(--inset),env(safe-area-inset-top)) - 20px);padding-block:6px}
+ #soundsPanel fieldset{margin-bottom:8px}
+ #soundsPanel fieldset button{height:34px}
+ #soundsPanel h2{font-size:21px}
+ #soundHint{margin-bottom:6px}
+}

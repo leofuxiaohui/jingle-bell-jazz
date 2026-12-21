@@ -1,6 +1,6 @@
 // Positions on the two original drawings. Each target is x, y, width, height.
 const $ = id => document.getElementById(id);
-const room = $('room'), solo = $('solo'), music = $('music'), tau = Math.PI * 2;
+const room = $('room'), music = $('music'), tau = Math.PI * 2;
 const limit = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 const landscape = {
   guitar:[554,836,.49,7], record:'matrix(.955 .12 0 .89 145 55)',backing:'M144 49 359 79 352 291 141 281Z',
@@ -15,7 +15,7 @@ const landscape = {
     plant:[0,256,125,187],stool:[251,676,202,115],bulbs:[10,0,1548,87],star:[1458,54,92,92],
     kick:[707,537,237,239],tom:[693,423,253,113],snare:[942,519,101,77],
     floorTom:[626,517,85,139],cymbal:[539,335,191,98],crash:[901,327,177,91],hat:[992,418,126,79],
-    tambourine:[766,315,116,99],roomGuitar:[468,387,203,445]
+    tambourine:[766,315,116,99],roomGuitar:[468,387,203,445],santaHat:[1244,106,138,141]
   }
 };
 const vertical = {
@@ -27,24 +27,24 @@ const vertical = {
   zones:{
     window:[265,150,415,586],tree:[807,378,134,618],piano:[9,916,310,248],bass:[668,546,170,564],
     poster:[22,295,194,300],cat:[22,770,193,119],lamp:[150,589,126,188],cup:[218,786,97,123],
-    paper:[773,1063,79,131],boing:[852,1087,53,124],chime:[905,1130,36,119],
+    paper:[762,1063,66,138],boing:[828,1087,55,130],chime:[883,1128,58,123],
     plant:[0,605,151,155],stool:[144,1161,219,147],bulbs:[8,64,925,130],star:[816,362,100,102],
     kick:[389,934,214,210],tom:[383,825,205,107],snare:[547,921,61,67],
     floorTom:[325,912,62,117],cymbal:[268,726,167,101],crash:[510,721,163,91],hat:[580,812,105,95],
-    tambourine:[418,716,116,99],roomGuitar:[468,862,257,527]
+    tambourine:[418,716,116,99],roomGuitar:[468,862,257,527],santaHat:[726,531,119,135]
   }
 };
 const labels = {
-  piano:'Slide along the keys',bass:'Pluck the bass',poster:'Step into the guitar solo',window:'Make it snow',
-  tree:'Ring the ornaments',lamp:'Switch the lamp',cat:'Pet the cat',cup:'Tap the cup',
-  plant:'Shake the leaves',stool:'Tap the stool',bulbs:'Jingle the lights',star:'Light the star',
-  paper:'Open the red present',boing:'Open the gold present',chime:'Open the green present',
+  piano:'Slide along the keys',bass:'Pluck the bass',poster:'Tap or drag to scratch the record',window:'Make it snow',
+  tree:'Ring the ornaments',lamp:'Switch the lamp',cat:'Pet me three times for a meow',cup:'Clink the cup',santaHat:'Tap Santa’s hat',
+  plant:'Shake the leaves',stool:'Play the woodblock · V',bulbs:'Jingle the lights',star:'Light the star',
+  paper:'Clap · Z',boing:'Snap your fingers · X',chime:'Shaker · Hold for swing · C',
   kick:'Kick drum',snare:'Snare',tom:'Tom-toms',floorTom:'Floor tom',cymbal:'Ride cymbal',crash:'Crash cymbal',hat:'Hi-hat',
-  tambourine:'Shake the tambourine',roomGuitar:'Swipe to strum'
+  tambourine:'Shake the tambourine',roomGuitar:'Tap a string · Swipe up or down'
 };
 const view = matchMedia('(max-aspect-ratio: 9/10)');
 let art, W, H, cw, ch, effects = [], pulse = -10, snow = -10, twinkle = -10, motion = true;
-const fx = $('roomFx').getContext('2d'), sf = $('soloFx').getContext('2d');
+const fx = $('roomFx').getContext('2d');
 const now = () => performance.now()/1000;
 const center = name => {
   const [x,y,w,h] = art.zones[name];
@@ -83,15 +83,10 @@ function fit() {
   $('roomGuitar').setAttribute('transform',mount+' rotate('+angle+') translate(-180 -935)');
   for (const [key,zone] of Object.entries(art.zones)) place($(key+'Pad'),...zone);
   canvasSize(fx,width,height,W,H);
-  canvasSize(sf,cw,ch,cw,ch);
   effects = [];
-  fitSolo();
   fitWindow();
 }
 
-// The ring consists of separate, focusable keys with a cut-paper edge.
-$('strings').querySelector('svg').innerHTML = window.jazzGuitar;
-// Keep each copy's gradients, fretboard and six playable strings independent.
 $('roomGuitar').innerHTML = window.jazzGuitar.replaceAll('jg','roomJg').replaceAll('id="string','id="roomString');
 function roomPluck(i,human) {
   const string=$('roomString'+i);
@@ -100,57 +95,28 @@ function roomPluck(i,human) {
   const rect=room.getBoundingClientRect();
   add('roomGuitar',(point.x-rect.left)*W/rect.width,(point.y-rect.top)*H/rect.height,i,human);
 }
-const ringSize = 28;
-function buildDial() {
-  let svg = '<svg viewBox="-500 -500 1000 1000" aria-label="Piano wheel"><circle r="492" fill="#0f2142" stroke="#ffe2a3" stroke-width="2"/>';
-  for (const r of [482,464,452,436]) svg+='<circle r="'+r+'" fill="none" stroke="#feca71" opacity=".6" stroke-width="1.6"/>';
-  svg += '<circle r="365" fill="#feb849"/>';
-  const point = (theta,r) => [r*Math.cos(theta),r*Math.sin(theta)].join(' ');
-  const arc = (a,b,inner,outer) => 'M'+point(a,inner)+'L'+point(a,outer)+'A'+outer+' '+outer+' 0 0 1 '+point(b,outer)+'L'+point(b,inner)+'A'+inner+' '+inner+' 0 0 0 '+point(a,inner)+'Z';
-  for (let i=0;i<ringSize;i++) {
-    const a=i*tau/ringSize-Math.PI/2, b=a+tau/ringSize;
-    svg+='<path data-key="'+i+'" role="button" tabindex="'+(i===0?0:-1)+'" aria-label="Piano key '+(i+1)+'" fill="#fff0c8" stroke-width="4" d="'+arc(a,b,290,427)+'"/>';
-  }
-  for (let i=1;i<=ringSize;i++) if (![0,3].includes(i%7)) {
-    const a=i*tau/ringSize-Math.PI/2;
-    svg+='<path pointer-events="none" fill="#132446" d="'+arc(a-.046,a+.046,350,427)+'"/>';
-  }
-  $('dial').innerHTML = svg+'<circle r="258" fill="none" stroke="#933f21" stroke-width="2" stroke-dasharray="4 9"/><circle r="237" fill="none" stroke="#933f21" stroke-width="2"/></svg>';
-}
-buildDial();
-let dialX, dialY, diameter;
-function fitSolo() {
-  const narrow = cw/ch < 1.03;
-  diameter = narrow ? Math.min(cw*.86,ch*.52) : Math.min(cw*.59,ch*.82);
-  dialX = narrow ? cw*.406 : cw*.37;
-  dialY = narrow ? Math.max(ch*.295,diameter*.52+12) : ch*.462;
-  box($('dial'),dialX-diameter/2,dialY-diameter/2,diameter,diameter);
-  Object.assign($('discTitle').style,{left:dialX+'px',top:dialY+'px',fontSize:diameter*.084+'px'});
-  const h = narrow ? Math.min(ch*.61,cw*1.16) : Math.min(ch*.85,cw*.565);
-  const x = narrow ? cw*.696 : Math.max(cw*.69,dialX+diameter*.43+h*.258);
-  const y = narrow ? ch*.567 : ch*.451;
-  box($('strings'),x-h*.2,y-h*.5,h*.4,h);
-}
-const keys = [...$('dial').querySelectorAll('[data-key]')];
 function flash(element) {
   element.classList.add('lit');
   clearTimeout(element.cool);
   element.cool = setTimeout(()=>element.classList.remove('lit'),215);
 }
-function soloNote(i, guitar, human) {
-  const j = i%6;
-  let x,y;
-  if (guitar) {
-    const string = $('string'+j);
-    flash(string);
-    const point = new DOMPoint(154+j*10,550-i%7*50).matrixTransform(string.getScreenCTM());
-    x=point.x; y=point.y;
-  } else {
-    flash(keys[i%ringSize]);
-    const theta = (i+.5)*tau/ringSize - Math.PI/2;
-    x=dialX+Math.cos(theta)*diameter*.38; y=dialY+Math.sin(theta)*diameter*.38;
-  }
-  add('solo',x,y,i,human);
+// The record moves with the hand. Taps make a short forward/back gesture.
+let turn = 0, flick = -10, recordTimer;
+function moveRecord(degrees=0) {
+  const record = $('record');
+  record.classList.add('engaged');
+  clearTimeout(recordTimer);
+  recordTimer = setTimeout(()=>record.classList.remove('engaged'),340);
+  if(!motion)return;
+  if(degrees) {
+    turn = (turn + degrees)%360;
+    flick = -10;
+  } else flick = now();
+}
+function spinRecord(t) {
+  const age = t-flick;
+  const wiggle = age<.34 ? -82*Math.sin(age*Math.PI/.34)**2 : 0;
+  $('vinyl').setAttribute('transform','rotate('+(music.currentTime*53+turn+wiggle)+')');
 }
 
 // All drawing uses the same coordinates as the touch regions and the music cues.
@@ -222,7 +188,12 @@ function pianoKey(index,k) {
   const points=[mid(a,b,u),mid(a,b,v),mid(d,c,v),mid(d,c,u)];
   fx.beginPath();
   for(const p of points) fx.lineTo(...p);
-  fx.closePath();fx.fillStyle='rgba(255,162,30,'+k+')';fx.fill();fx.lineWidth=2;fx.strokeStyle='#fff8ab';fx.stroke();
+  fx.closePath();
+  fx.save();
+  fx.globalAlpha*=Math.min(1,k*2.1);
+  fx.fillStyle='#ffb32d';fx.fill();
+  fx.lineWidth=2.8;fx.strokeStyle='#fff7b7';fx.stroke();
+  fx.restore();
   const [x,y]=mid(a,b,(u+v)/2);
   glow(fx,x,y,43,k);
   return [x,y];
@@ -290,8 +261,7 @@ const percussion=['hat','crash','cymbal','snare','tom','floorTom','kick'];
 function paintEvent(event,p) {
   const {kind,i,human}=event;
   let {x,y}=event;
-  const ctx=kind==='solo'?sf:fx;
-  if ((ctx===sf)===solo.hidden) return;
+  const ctx=fx;
   const k = Math.max(0,1-p*2.6), fly=motion ? p : 0;
   ctx.save();
   if(surpriseKinds.has(kind)) {
@@ -300,14 +270,27 @@ function paintEvent(event,p) {
     return;
   }
   ctx.globalAlpha=Math.min(1,(1-p)*2);
-  if(kind==='pianoFill')glow(ctx,x,y,52,k*.62);
   if(kind==='piano') [x,y]=pianoKey(i,k);
-  if(kind==='bass' && k) pluck(i,fly,k);
+  if(kind==='bass') {
+    const [,,bx,by]=art.strings;
+    x=bx+(i-1.5)*8; y=by-60;
+    if(k)pluck(i,fly,k);
+  }
+  if(kind==='roomGuitar' && k && motion) {
+    const [gx,gy,scale,angle]=art.guitar;
+    ctx.save();
+    ctx.translate(gx,gy);ctx.scale(scale,scale);ctx.rotate(angle*Math.PI/180);
+    const u=i-2.5;
+    ctx.beginPath();ctx.moveTo(u*7.4,-809);
+    ctx.quadraticCurveTo(u*9+Math.sin(p*62)*k*24,-427,u*10.4,-190);
+    ctx.lineWidth=5;ctx.strokeStyle='#fff5a8';ctx.globalAlpha*=k;ctx.stroke();
+    ctx.restore();
+  }
   if(percussion.includes(kind) && k) {
     ctx.save();ctx.globalAlpha*=Math.min(k*3,1);
     if(kind==='tom')x+=i%2?52:-52;
     const r=kind==='kick'?art.drum[2]/2:42;
-    if(motion && kind!=='kick')stick(x,y,fly,kind==='cymbal'||kind==='floorTom'?1:-1);
+    if(motion && kind!=='kick' && (human || !['hat','cymbal'].includes(kind)))stick(x,y,fly,kind==='cymbal'||kind==='floorTom'?1:-1);
     ctx.save();ctx.globalAlpha*=k;ctx.strokeStyle='#fff2a1';ctx.lineWidth=4;
     for(let n=0;n<8;n++){
       ctx.beginPath();const a=tau*n/8+.2;
@@ -319,35 +302,35 @@ function paintEvent(event,p) {
   if(kind==='tambourine' && k) {
     for(const side of [-1,1])sparkle(ctx,x+side*(61+fly*35),y-26,14*k);
   }
-  if (kind==='solo'||kind==='roomGuitar'||kind==='present'||kind==='window'||kind==='tree'||kind==='lamp') {
-    glow(ctx,x,y,ctx===fx?72:38,k);
+  if (kind==='poster'||kind==='roomGuitar'||kind==='present'||kind==='window'||kind==='tree'||kind==='lamp') {
+    glow(ctx,x,y,human?72:47,k);
     for(let j=0;j<5;j++) {
-      const a=j*tau/5+i, d=(16+fly*78)*(ctx===fx?1:0.7);
-      sparkle(ctx,x+Math.cos(a)*d,y+Math.sin(a)*d,(1-p)*(ctx===fx?16:11));
+      const a=j*tau/5+i, d=(16+fly*78)*(human?1:.7);
+      sparkle(ctx,x+Math.cos(a)*d,y+Math.sin(a)*d,(1-p)*(human?14:7));
     }
   }
-  if((human||i%3===0) && !['window','lamp'].includes(kind)){
-    const c=kind==='cat'?'#ff6758':colors[i%4];
-    const s=ctx===fx ? (human?1.28:.84) : Math.min(1,cw/590);
-    musicNote(ctx,x+(fly*32+14)*(i%2?-1:1),y-24-fly*(ctx===fx?120:69),s,.32*Math.sin(fly*6+i),c,kind==='cat');
+  // Light each individual chord tone on its own key. Slightly stagger the
+  // floating notes so neighbours in a chord stay legible on a phone.
+  if(!['window','lamp'].includes(kind)) {
+    const isDrum = percussion.includes(kind) || kind==='tambourine';
+    const color = human ? colors[i%4] : kind==='piano' ? '#ffdc6c' :
+      kind==='roomGuitar' ? '#89ffe4' : kind==='bass' ? '#ffad78' : '#fff3c2';
+    const size = (human ? .99 : isDrum ? .56 : .71)*(art===vertical?1.22:1);
+    const drift=kind==='piano' ? (i-7.5)*1.4 :
+      kind==='roomGuitar' ? (i-2.5)*12 : (i%2?-1:1)*(human?22:10);
+    const dx=drift*Math.sin(fly*Math.PI);
+    const rise = kind==='poster'?56:human?110:isDrum?52:86;
+    musicNote(ctx,x+dx,y-12-fly*rise-(i%3)*6,size,.24*Math.sin(fly*6+i),color);
   }
   ctx.restore();
 }
 function draw(t) {
-  const ctx=solo.hidden?fx:sf;
-  ctx.clearRect(0,0,solo.hidden?W:cw,solo.hidden?H:ch);
-  if(solo.hidden) {
-    if(motion)$('vinyl').setAttribute('transform','rotate('+(music.currentTime*53)+')');
-    drawSky(t);ambient(t);tambourine(t);
-  } else {
-    for(let i=0;i<40;i++) {
-      const x=((i*137+.32)%41)/41*cw, y=((i*i*51+3*i+.25)%89)/89*ch;
-      if(Math.hypot(x-dialX,y-dialY)>diameter*.49)
-        sparkle(sf,x,y,(.76+(motion ? .24*Math.sin(t*2+i) : 0))*(i%5+1),'#f8d98c');
-    }
-  }
+  fx.clearRect(0,0,W,H);
+  if(motion)spinRecord(t);
+  drawSky(t);ambient(t);tambourine(t);
   effects=effects.filter(e=>{
-    const duration=surpriseKinds.has(e.kind) ? (motion ? 1.6 : .45) : (motion ? .84 : .2);
+    const held = e.kind==='piano'||e.kind==='roomGuitar';
+    const duration=surpriseKinds.has(e.kind) ? (motion ? 1.6 : .45) : (motion ? (e.human||held ? .74 : .56) : .2);
     const p=Math.max(0,t-e.t)/duration;
     if(p>=1)return false;
     paintEvent(e,p);

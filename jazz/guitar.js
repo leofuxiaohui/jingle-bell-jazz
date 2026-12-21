@@ -1,4 +1,4 @@
-// Local coordinates in the 360 × 900 solo view. The nut and bridge set the
+// Local coordinates in the 360 × 900 guitar drawing. The nut and bridge set the
 // speaking length of each string, shared by the frets and the picking animation.
 window.jazzGuitar = `
 <defs>

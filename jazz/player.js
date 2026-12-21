@@ -1,17 +1,25 @@
-// The audio element is the single clock. Seeking also moves the musicians and camera.
-const score=window.jazzScore, jam=window.jam, guide=$('guide');
+// The player, the transcription and the scored ending share one clock.
+// Keep concurrent parts separate. A chord and a guitar lick can overlap.
+const opening = {
+  beats:window.jazzScore.beats, chords:window.jazzScore.chords,
+  ...window.bandCues, ...window.rhythmCues
+};
+const score = {};
+for(const [part,events] of Object.entries(opening)) {
+  score[part]=events.concat(window.finaleCues[part]);
+}
+const jam=window.jam, guide=$('guide');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const strings=$('strings'), dial=$('dial'), seek=$('seek'), play=$('play');
-// Older media backends require a file URL. Keep the adjacent AAC track as a fallback.
+const seek=$('seek'), play=$('play');
 if (!window.AudioContext && !window.webkitAudioContext) {
-  if (music.src.startsWith('data:')) music.src='jazz-room.m4a';
+  // The Windows WebKit media backend without Web Audio needs a file URL.
+  if (music.src.startsWith('data:')) music.src='jazz-finale.m4a';
   $('fx').checked=false;
   $('fx').disabled=true;
   $('fx').parentElement.lastChild.textContent=' This browser supports listening only';
 }
-let soloMode='', skipTour=false, interacted=false, tipTimer, inviteTimer, anim;
-let restoreFocus, playingUntil=0, firstPlay=true;
-motion=$('motion').checked=$('auto').checked=!reduce.matches;
+let interacted=false, tipTimer, inviteTimer, firstPlay=true;
+motion=$('motion').checked=!reduce.matches;
 document.body.classList.toggle('still',!motion);
 
 function tip(label,x,y,delay=1300) {
@@ -36,74 +44,18 @@ function hideInvite() {
 }
 function joined() {
   interacted=true;
-  playingUntil=now()+1.5;
   hideInvite();
   hideTip();
 }
 
-function scene(mode) {
-  if (soloMode===mode) return;
-  // a jam being recorded keeps the solo's opening and closing (share.js)
-  if(mode==='user')window.jamNote?.('poster');
-  else if(!mode&&soloMode==='user')window.jamNote?.('room');
-  const focused=document.activeElement;
-  const going=!!mode;
-  setSoloUI(going);
-  if(going) restoreFocus=focused===document.body||focused===$('artLink')?$('posterPad'):focused;
-  const moveFocus=going ? mode==='user'||room.contains(focused)||focused===$('artLink')||focused.hidden
-                         : solo.contains(focused)||focused===$('return');
-  soloMode=mode;
-  effects.length=0;
-  hideTip();
-  anim?.cancel();
-  $('return').hidden=!going;
-  $('artLink').hidden=going;
-  room.inert=going;
-  solo.inert=!going;
-  solo.hidden=false;
-  if (going) invite('Strum the guitar or slide around the keys',4000);
-  else if (interacted || !music.paused) hideInvite();
-  else invite('Tap the window or play an instrument');
-  if (motion && solo.animate) {
-    const rect=$('posterPad').getBoundingClientRect();
-    const origin=' at '+(rect.left+rect.width/2)+'px '+(rect.top+rect.height/2)+'px)';
-    anim=solo.animate([{clipPath:'circle(0px'+origin},{clipPath:'circle(150vmax'+origin}],
-      {duration:going?750:550,easing:'cubic-bezier(.45,.05,.23,1)',direction:going?'normal':'reverse'});
-    anim.onfinish=()=>{solo.hidden=!soloMode;};
-  } else solo.hidden=!going;
-  if(moveFocus) {
-    const instrument=focused===$('roomGuitarPad')?strings:dial.querySelector('[tabindex="0"]');
-    (going?instrument:restoreFocus).focus({preventScroll:true});
-  }
-  draw(now());
-}
-// The cues use the original recording's clock. Follow the two splices in mix.py.
+// The take and the newly scored ending share one uninterrupted cue clock.
 function scoreTime(t) {
-  if(t < 65.384) return t + 3.780;
-  if(t < 91.571) return t - 65.384 + 13.424;
-  return Math.min(66.058, t - 91.571 + 64.424);
+  return t + 3.780;
 }
-// Only the first pass has the guitar solo. The reprise goes straight to the ending.
-const inBreak=()=>music.currentTime>=34.37 && music.currentTime<49.1;
-function leave() {
-  skipTour=inBreak();
-  scene('');
-}
-function tour() {
-  if(!inBreak()) skipTour=false;
-  if(soloMode==='user')return;
-  // Keep a player's instrument under their fingers between taps, including at the end of the solo.
-  if($('auto').checked && (active.size || now()<playingUntil || guide.open))return;
-  const open=$('auto').checked && inBreak() && !skipTour;
-  if(!open && soloMode==='auto')scene('');
-  else if(open && !soloMode && !music.paused)scene('auto');
-}
-$('return').onclick=leave;
-$('auto').onchange=()=>{skipTour=false;tour();};
 $('motion').onchange=()=>{
   motion=$('motion').checked;
   document.body.classList.toggle('still',!motion);
-  if(!motion){anim?.finish();$('auto').checked=false;tour();}
+  if(!motion)effects.length=0;
   draw(now());
 };
 reduce.addEventListener('change',()=>{
@@ -112,52 +64,138 @@ reduce.addEventListener('change',()=>{
   $('motion').onchange();
 });
 
-function tone(kind,midi,velocity=1) {
-  if($('fx').checked) jam.play(kind,midi,velocity);
+function tone(kind,midi,velocity=1,...options) {
+  if($('fx').checked) jam.play(kind,midi,velocity,...options);
 }
 // Shift the chord into the instrument's range, retaining its current harmony.
-function note(i,low=60) {
-  const t=scoreTime(music.currentTime);
+function note(i,low=60,t=scoreTime(music.currentTime)) {
   const chord=score.chords.findLast(c=>c[0]<=t)[1];
   const scale=chord.map(p=>low+((p-low+36)%12)).sort((a,b)=>a-b);
   return scale[i%4]+Math.floor(i/4)*12;
 }
-function pianoCue(pitch) {
-  // Outside the playable range prefer the closest octave, never a different pitch class.
-  let key=-1, distance=Infinity;
-  for(let i=0;i<16;i++) {
-    const delta=Math.abs(note(i,45)-pitch);
-    if(delta%12===0 && delta<distance) {key=i;distance=delta;}
-    if(!delta)break;
+// Map the transcription to the same pitch layout as touch input. Reserve
+// one distinct light for each key in a chord, including passing notes.
+function keyMap(events,low,count) {
+  const keys=[];
+  for(let i=0;i<events.length;) {
+    const at=events[i][0];
+    let end=i+1;
+    while(end<events.length && events[end][0]===at)end++;
+    let next=0;
+    for(;i<end;i++) {
+      let best=next, distance=Infinity;
+      for(let j=next;j<=count-(end-i);j++) {
+        const delta=Math.abs(note(j,low,at)-events[i][1]);
+        if(delta<distance){best=j;distance=delta;}
+      }
+      keys.push(best);
+      next=best+1;
+    }
   }
-  if(key<0)add('pianoFill',...center('piano'));
-  else accent('piano',key);
+  return keys;
+}
+const pianoKeys=keyMap(score.piano,45,16);
+const guitarStrings=keyMap(score.guitar,54,6);
+function scratch(amount=0,angle=0) {
+  joined();
+  tone('scratch',amount,.85);
+  moveRecord(angle);
+  // Keep the record visible during fast back-and-forth drags.
+  const recent=effects.findLast(e=>e.kind==='poster');
+  if(!recent || now()-recent.t>.19)add('poster',...center('poster'),amount<0?1:0,true);
+}
+// Frets from the low E to the high E in standard tuning. Use the score's
+// actual changes, with the same fingering for both octaves of A7.
+const tuning=[40,45,50,55,59,64];
+const voicings={
+  '57,61,64,67':'002020', '69,73,76,79':'002020',
+  '60,64,67,69':'332210', '60,64,67,70':'332310',
+  '61,65,68,71':'443421', '62,65,69,72':'100211',
+  '62,66,69,72':'200212', '64,67,71,74':'020000',
+  '65,69,72,74':'130211', '65,69,72,75':'131211',
+  '66,69,72,75':'231212', '66,70,74,76':'210330',
+  '67,71,74,77':'320001', '68,71,75,78':'421102',
+  '68,72,75,79':'431013', '69,72,76,79':'002010'
+};
+function fingering() {
+  const t=scoreTime(music.currentTime);
+  return voicings[score.chords.findLast(c=>c[0]<=t)[1].join(',')];
+}
+function pickGuitarString(frets,i,velocity,delay=0,soft=false) {
+  tone('guitar',tuning[i]+Number(frets[i]),velocity,i,delay,soft);
+  if(delay) setTimeout(()=>roomPluck(i,true),delay*1000);
+  else roomPluck(i,true);
+}
+function strum(direction=1) {
+  joined();
+  const frets=fingering(), up=direction<0;
+  // A downstroke starts at the bass. On the return, brush only the
+  // upper strings with a lighter attack, like a jazz offbeat.
+  const strings=up ? [5,4,3,2] : [0,1,2,3,4,5];
+  const strength=up ? [.66,.58,.52,.44] : [.66,.62,.61,.54,.5,.47];
+  const delays=up ? [0,.016,.029,.040] : [0,.022,.041,.057,.071,.083];
+  const sweep=.93+Math.random()*.14;
+  strings.forEach((i,n)=>pickGuitarString(frets,i,strength[n],delays[n]*sweep,up));
+}
+
+// Hold the first pick for at most 40 ms to distinguish a vertical stroke
+// from a tap. A quick release or a move across strings plays it sooner.
+function firstPick(hand) {
+  clearTimeout(hand.timer);
+  if(hand.pending)perform('roomGuitar',hand.key);
+  hand.pending=false;
+}
+function guitarMove(hand,e,key,height) {
+  const dx=e.clientX-hand.x, dy=e.clientY-hand.y;
+  if(!hand.axis) {
+    if(Math.hypot(dx,dy)<(e.pointerType==='touch'?5:2.5))return;
+    if(Math.abs(dy)>Math.abs(dx)) {
+      if(Math.abs(dy)<Math.max(6,height*.035))return;
+      hand.axis='vertical';
+      hand.pending=false;
+      clearTimeout(hand.timer);
+      hand.direction=Math.sign(dy);
+      hand.y=e.clientY;
+      strum(hand.direction);
+      return;
+    }
+    hand.axis='across';
+    firstPick(hand);
+  }
+  if(hand.axis==='vertical') {
+    if(dy*hand.direction>=0)hand.y=e.clientY;
+    else if(Math.abs(dy)>Math.max(10,height*.075)) {
+      hand.y=e.clientY;
+      hand.direction*=-1;
+      strum(hand.direction);
+    }
+    return;
+  }
+  const delta=key-hand.key;
+  if(!delta)return;
+  // Fill in skipped strings when a fast swipe spans multiple strings in
+  // a single pointer event. Do not replay the string at a reversal.
+  const frets=fingering(), step=Math.sign(delta);
+  for(let n=1;n<=Math.abs(delta);n++){
+    pickGuitarString(frets,hand.key+n*step,step<0 ? .63 : .78,(n-1)*.012,step<0);
+  }
+  hand.key=key;
 }
 let tapCount=0;
-function perform(name,index=0,pos) {
-  if(name!=='poster')window.jamNote?.(name,index);  // a jam being recorded keeps it (share.js)
+function perform(name,index=0,pos,velocity=1) {
   joined();
   if(playObject(name,index,pos))return;
   const n=tapCount++;
-  if(name==='poster') {scene('user');return;}
+  if(name==='poster') {scratch();return;}
   if(name==='roomGuitar') {
-    tone('guitar',note(index,54));
-    roomPluck(index,true);
-    return;
-  }
-  if(name==='ring' || name==='guitar') {
-    const guitar=name==='guitar';
-    tone(guitar?'guitar':'piano',note(guitar?index:index%14,guitar?54:45));
-    soloNote(index,guitar,true);
+    pickGuitarString(fingering(),index,velocity);
     return;
   }
   let [x,y]=pos||center(name);
-  if(name==='piano')tone('piano',note(index,45));
+  if(name==='piano')tone('piano',note(index,45),velocity);
   else if(name==='bass')tone('bass',note(index,35));
   else {
-    const voice={crash:'cymbal',floorTom:'tom'}[name]||name;
-    tone(voice,name==='floorTom'?39:47+index*5);
-    if(soloMode){add('solo',dialX,dialY,n,true);return;}
+    tone(name==='crash'?'cymbal':name,47+index*5,velocity);
     if(name==='tom')[x,y]=center(name);
   }
   if(name==='tambourine')[x,y]=center(name);
@@ -196,75 +234,130 @@ function roomKey(name,[x,y]) {
   return 0;
 }
 function readInput(e,name) {
-  if(name==='ring') {
-    const i=document.elementFromPoint(e.clientX,e.clientY)?.dataset.key;
-    return i===undefined ? null : [name,+i];
-  }
-  if(name==='guitar'||name==='roomGuitar') {
-    const instrument=name==='guitar'?strings.querySelector('svg'):$('roomGuitar');
+  if(name==='roomGuitar') {
+    const instrument=$('roomGuitar');
     const inverse=instrument.getScreenCTM().inverse();
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(inverse);
-    // Both SVGs have a centre line at x=180 from nut to bridge.
+    // The nut and bridge are centred at x=180 in guitar coordinates.
     return [name,nearestString(p.x,p.y,[180,126,180,745],7.4,10.4,6)];
   }
   const pos=point(e);
   return [name,roomKey(name,pos),pos];
 }
 const active=new Map();
+// Green present. Hold to follow the band's swing, including tempo changes.
+const shakerHolds=new Set();
+const shakerGrid=score.beats.flatMap((beat,i,beats)=>{
+  const gap=beats[i+1]-beat;
+  return gap>0 && gap<.8 ? [[beat,.85],[beat+.64*gap,.54]] : [[beat,.85]];
+});
+let shakeAfter=0;
+function holdShaker(id) {
+  shakerHolds.add(id);
+  shakeAfter=now()+.14;
+}
+addEventListener('blur',()=>{
+  for(const hand of active.values())clearTimeout(hand.timer);
+  active.clear();
+  shakerHolds.clear();
+});
 function wire(el,name,label) {
   el.setAttribute('aria-label',label);
-  const guitar=name==='guitar'||name==='roomGuitar';
+  const guitar=name==='roomGuitar';
   const count=guitar?6:name==='bass'?4:name==='piano'?16:0;
   let selected=name==='piano'?6:0;
   if(count)el.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(guitar && ['ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      strum(e.key==='ArrowUp'?-1:1);
+      return;
+    }
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();
     selected=(selected+(e.key==='ArrowRight'?1:-1)+count)%count;
     perform(name,selected);
   });
-  const start=e=>{
+  let hand;
+  el.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
-    const args=readInput(e,name);
-    if(!args)return;
+    if(name==='poster' && hand)return;
     el.setPointerCapture(e.pointerId);
-    active.set(e.pointerId,args[1]);
-    selected=args[1];
-    perform(...args);
-  };
-  el.addEventListener('pointerdown',start);
-  el.addEventListener('pointermove',e=>{
-    if(!active.has(e.pointerId)||!['piano','bass','tree','guitar','roomGuitar','ring','tom'].includes(name))return;
-    const args=readInput(e,name);
-    if(!args){active.set(e.pointerId,null);return;}
-    const previous=active.get(e.pointerId);
-    if(previous===args[1])return;
-    // A fast swipe can cross multiple notes between two touch samples.
-    if(previous!==null && (count||name==='ring')) {
-      let delta=args[1]-previous;
-      if(name==='ring' && Math.abs(delta)>ringSize/2)delta-=Math.sign(delta)*ringSize;
-      for(let j=1;j<Math.abs(delta);j++){
-        const i=previous+j*Math.sign(delta);
-        perform(name,name==='ring'?(i+ringSize)%ringSize:i);
-      }
+    if(name==='poster'){
+      hand={id:e.pointerId,x:e.clientX,y:e.clientY,stamp:e.timeStamp,axis:'',sign:0};
+      // The first push is immediate on touch and mouse, even with playback paused.
+      scratch();
+      return;
     }
-    active.set(e.pointerId,args[1]);
+    const args=readInput(e,name);
     selected=args[1];
+    if(guitar) {
+      joined();
+      if($('fx').checked)jam.unlock();
+      const pick={x:e.clientX,y:e.clientY,key:selected,pending:true};
+      active.set(e.pointerId,pick);
+      pick.timer=setTimeout(()=>firstPick(pick),40);
+      return;
+    }
+    if(name==='chime')holdShaker(e.pointerId);
+    active.set(e.pointerId,selected);
     perform(...args);
   });
-  for(const ev of ['lostpointercapture','pointerup','pointercancel'])el.addEventListener(ev,e=>{
-    if(active.delete(e.pointerId))playingUntil=now()+1.5;
+  el.addEventListener('pointermove',e=>{
+    if(name==='poster' && hand && hand.id===e.pointerId) {
+      const dx=e.clientX-hand.x,dy=e.clientY-hand.y;
+      if(Math.hypot(dx,dy)<3)return;
+      hand.axis ||= Math.abs(dx)>=Math.abs(dy)?'x':'y';
+      const shift=hand.axis==='x'?dx:dy;
+      const dt=Math.max(6,e.timeStamp-hand.stamp);
+      hand.x=e.clientX;hand.y=e.clientY;hand.stamp=e.timeStamp;
+      if(!shift)return;
+      const degrees=shift*280/Math.max(1,el.clientWidth);
+      const direction=Math.sign(degrees);
+      if(direction!==hand.sign || e.timeStamp-hand.last>105){
+        const speed=limit(.65+Math.abs(degrees)/dt*.36,.7,2.2);
+        scratch(direction*speed,degrees);
+        hand.last=e.timeStamp;
+        hand.sign=direction;
+      } else moveRecord(degrees);
+      return;
+    }
+    if(!active.has(e.pointerId)||!['piano','bass','tree','roomGuitar','tom'].includes(name))return;
+    const args=readInput(e,name);
+    const previous=active.get(e.pointerId);
+    if(guitar) {
+      selected=args[1];
+      guitarMove(previous,e,selected,el.clientHeight);
+      return;
+    }
+    if(previous===args[1])return;
+    // Roll the strings on a fast sweep instead of striking them all in one frame.
+    const delta=args[1]-previous;
+    if(count && Math.abs(delta)>1) {
+      for(let j=1;j<=Math.abs(delta);j++) {
+        const key=previous+j*Math.sign(delta);
+        setTimeout(()=>perform(name,key,undefined,.76), (j-1)*5);
+      }
+    } else perform(...args);
+    active.set(e.pointerId,args[1]);
+    selected=args[1];
+  });
+  for(const type of ['lostpointercapture','pointerup','pointercancel'])el.addEventListener(type,e=>{
+    if(hand?.id===e.pointerId)hand=undefined;
+    const pick=active.get(e.pointerId);
+    if(guitar && pick) {
+      if(type==='pointerup')firstPick(pick);
+      else clearTimeout(pick.timer);
+    }
+    active.delete(e.pointerId);
+    shakerHolds.delete(e.pointerId);
   });
   el.addEventListener('click',e=>{
     if(e.detail!==0)return;
-    if(guitar){
-      perform(name,0);
-      for(let i=1;i<6;i++)setTimeout(()=>{
-        if(!el.closest('[inert]'))perform(name,i);
-      },i*24);
-    } else perform(name,name==='ring'?Number(e.target.dataset.key||0):count?selected:1);
+    perform(name,count?selected:1);
   });
   el.addEventListener('pointerenter',e=>{
-    if(e.pointerType==='mouse'&&!e.buttons && !anim?.pending && anim?.playState!=='running')
+    if(e.pointerType==='mouse'&&!e.buttons)
       tip(el.getAttribute('aria-label'),e.clientX,e.clientY);
   });
   el.addEventListener('pointerleave',hideTip);
@@ -282,19 +375,10 @@ for(const key of Object.keys(landscape.zones)){
   $('targets').append(el);
   wire(el,key,labels[key]);
 }
-wire(strings,'guitar','Strum the strings');
-wire(dial,'ring','Play the keys');
-dial.addEventListener('keydown',e=>{
-  const i=Number(e.target.dataset.key);
-  if(e.key==='Enter'){e.preventDefault();perform('ring',i);}
-  if(['ArrowRight','ArrowLeft'].includes(e.key)){
-    e.preventDefault();
-    const key=keys[(i+(e.key==='ArrowRight'?1:-1)+ringSize)%ringSize];
-    keys[i].setAttribute('tabindex','-1');
-    key.setAttribute('tabindex','0');key.focus();
-    perform('ring',Number(key.dataset.key));
-  }
-});
+$('posterPad').setAttribute('aria-keyshortcuts','R');
+$('roomGuitarPad').setAttribute('aria-keyshortcuts','G Shift+G');
+const percussionKeys={a:'kick',s:'snare',d:'hat',f:'cymbal',b:'floorTom',z:'paper',x:'boing',c:'chime',v:'stool'};
+for(const [key,name] of Object.entries(percussionKeys))$(name+'Pad').setAttribute('aria-keyshortcuts',key.toUpperCase());
 
 function button(el,label,icon) {
   el.setAttribute('aria-label',label);
@@ -331,13 +415,12 @@ play.setAttribute('aria-keyshortcuts','Space');
 music.onplay=()=>{
   button(play,'Pause Jingle Bell Jazz','pause');
   hideInvite();
-  if(firstPlay&&!interacted&&!soloMode)invite('Tap the record above the piano for a solo',4200);
+  if(firstPlay&&!interacted)invite('Drag the record to scratch along',4200);
   firstPlay=false;
 };
 music.onpause=()=>button(play,'Play Jingle Bell Jazz','play');
 music.onerror=()=>invite('Open the original folder in Chrome to play the music');
 music.onended=()=>{
-  if(soloMode==='auto')leave();
   invite('Play again or make your own music',5500);
 };
 function clock(t) { return Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0'); }
@@ -368,7 +451,7 @@ seek.onkeydown=e=>{
   music.currentTime=limit(music.currentTime+delta*(e.shiftKey?5:1),0,+seek.max);
   progress(music.currentTime);
 };
-music.onseeking=()=>{last=scoreTime(music.currentTime)-.025;effects=[];tour();progress(music.currentTime);};
+music.onseeking=()=>{last=scoreTime(music.currentTime)-.025;effects=[];progress(music.currentTime);};
 music.onseeked=()=>progress(music.currentTime);
 music.ontimeupdate=()=>progress(music.currentTime);
 $('help').onclick=()=>{hideTip();guide.showModal();};
@@ -390,44 +473,60 @@ document.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(key==='?'){guide.open?guide.close():$('help').click();return;}
   if(guide.open)return;
-  if(key==='escape' && soloMode)leave();
-  else if(key==='g'){if(soloMode)leave();else scene('user');}
-  else if(key===' ' && (!e.target.closest('button,a')||e.target===play||room.contains(e.target)||e.target===strings)){
+  if(key==='g')strum(e.shiftKey?-1:1);
+  else if(key==='r')scratch();
+  else if(key===' ' && (!e.target.closest('button,a')||e.target===play||room.contains(e.target))){
     e.preventDefault();toggle();
-  } else if(/^[1-8]$/.test(key))perform(soloMode?'ring':'piano',Number(key)+2);
-  else if(/^[asdf]$/.test(key))perform(['kick','snare','hat','cymbal']['asdf'.indexOf(key)]);
+  } else if(/^[1-8]$/.test(key))perform('piano',Number(key)+2);
+  else if(Object.hasOwn(percussionKeys,key)) {
+    perform(percussionKeys[key]);
+    if(key==='c')holdShaker('keyboard');
+  }
 });
-function cue(row) {return Array.isArray(row)?row[0]:row;}
+document.addEventListener('keyup',e=>{
+  if(e.key.toLowerCase()==='c')shakerHolds.delete('keyboard');
+});
+// Sorted events let us find the next attack after a seek in either direction.
 function visit(list,from,to,fn) {
-  for(let i=list.length-1;i>=0;i--){
-    const t=cue(list[i]);
-    if(t<=from)break;
-    if(t<=to)fn(i,list[i][1]);
+  let low=0,high=list.length;
+  while(low<high) {
+    const i=(low+high)>>1;
+    const row=list[i];
+    if((Array.isArray(row)?row[0]:row)<=from)low=i+1;
+    else high=i;
+  }
+  for(let i=low;i<list.length;i++) {
+    const row=list[i];
+    if((Array.isArray(row)?row[0]:row)>to)break;
+    fn(row[1],i);
   }
 }
 let last=scoreTime(0)-.01, lastFrame=-1, lastProgress=-1;
+// A delayed frame still plays every visible attack. Only skip past notes
+// when returning from a background tab or explicitly seeking.
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)last=scoreTime(music.currentTime)-.025;
+});
 function frame(ms) {
   requestAnimationFrame(frame);
   if(ms-lastFrame<1000/48)return;
   lastFrame=ms;
   const t=scoreTime(music.currentTime);
   if(!music.paused && !music.seeking) {
-    tour();
     if(ms-lastProgress>80){progress(music.currentTime);lastProgress=ms;}
-    if(last>t || last<t-.25)last=t-.07;
+    if(last>t)last=scoreTime(0)-.01;
+    if(shakerHolds.size && now()>=shakeAfter && t-last<.15) {
+      visit(shakerGrid,last,t,(volume,i)=>{
+        tone('shaker',60,volume);
+        if(motion && volume>.7)giftPulse('chime',i);
+      });
+    }
     if(motion) {
       visit(score.beats,last,t,()=>pulse=ms/1000);
-      if (!soloMode) {
-        visit(score.hits,last,t,i=>accent(t<7.1?'tambourine':i%4===0?'hat':i%2?'cymbal':'snare',i));
-        visit(score.bass,last,t,(i,p)=>accent('bass',p%4));
-        visit(score.melody,last,t,(i,p)=>{
-          if(t>=39.7 && t<66.13)roomPluck(p%6,false);
-          else pianoCue(p);
-        });
-      } else {
-        visit(score.hits,last,t,i=>soloNote(i%ringSize,false,false));
-        visit(score.melody,last,t,(i,p)=>soloNote(p%6,true,false));
-      }
+      visit(score.drums,last,t,(kind,i)=>accent(kind,i));
+      visit(score.bass,last,t,p=>accent('bass',limit(Math.floor((p-28)/5),0,3)));
+      visit(score.guitar,last,t,(_,i)=>roomPluck(guitarStrings[i],false));
+      visit(score.piano,last,t,(_,i)=>accent('piano',pianoKeys[i]));
     }
     last=t;
   }
